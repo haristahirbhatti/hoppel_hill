@@ -112,36 +112,43 @@ class _PetCareScreenState extends State<PetCareScreen> {
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: PetType.values.map((type) {
                               final selected = type == _selectedPet;
-                              return Padding(
-                                padding:
-                                    const EdgeInsets.symmetric(horizontal: 4),
-                                child: GestureDetector(
-                                  key: ValueKey('switch_pet_${type.name}'),
-                                  onTap: () => _selectPet(type),
-                                  child: AnimatedContainer(
-                                    duration: const Duration(milliseconds: 180),
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 12,
-                                      vertical: 8,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: selected
-                                          ? AppConfig.sunnyYellow
-                                          : Colors.white.withValues(alpha: 0.88),
-                                      borderRadius: BorderRadius.circular(22),
-                                      border: Border.all(
-                                        color: selected
-                                            ? Colors.white
-                                            : AppConfig.sunnyYellow,
-                                        width: 2.5,
+                              return Flexible(
+                                child: Padding(
+                                  padding:
+                                      const EdgeInsets.symmetric(horizontal: 3),
+                                  child: GestureDetector(
+                                    key: ValueKey('switch_pet_${type.name}'),
+                                    onTap: () => _selectPet(type),
+                                    child: AnimatedContainer(
+                                      duration:
+                                          const Duration(milliseconds: 180),
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 10,
+                                        vertical: 7,
                                       ),
-                                    ),
-                                    child: Text(
-                                      strings.petName(type),
-                                      style: const TextStyle(
-                                        fontWeight: FontWeight.w900,
-                                        fontSize: 15,
-                                        color: AppConfig.warmBrown,
+                                      decoration: BoxDecoration(
+                                        color: selected
+                                            ? AppConfig.sunnyYellow
+                                            : Colors.white
+                                                .withValues(alpha: 0.88),
+                                        borderRadius: BorderRadius.circular(22),
+                                        border: Border.all(
+                                          color: selected
+                                              ? Colors.white
+                                              : AppConfig.sunnyYellow,
+                                          width: 2.5,
+                                        ),
+                                      ),
+                                      child: FittedBox(
+                                        fit: BoxFit.scaleDown,
+                                        child: Text(
+                                          strings.petName(type),
+                                          style: const TextStyle(
+                                            fontWeight: FontWeight.w900,
+                                            fontSize: 14,
+                                            color: AppConfig.warmBrown,
+                                          ),
+                                        ),
                                       ),
                                     ),
                                   ),

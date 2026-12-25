@@ -1,3 +1,5 @@
+import 'dart:ui';
+
 import 'package:flutter/material.dart';
 
 import '../config/app_config.dart';
@@ -124,6 +126,8 @@ class _RoomScreenState extends State<RoomScreen> {
                           ),
                           child: Text(
                             strings.roomTitle,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                             textAlign: TextAlign.center,
                             style: const TextStyle(
                               fontSize: 18,
@@ -302,69 +306,78 @@ class _RoomScreenState extends State<RoomScreen> {
                         onTap: () => _scrollTray(-180),
                       ),
                       Expanded(
-                        child: ListView.separated(
-                          controller: _trayController,
-                          physics: const BouncingScrollPhysics(),
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 2,
+                        child: ScrollConfiguration(
+                          behavior: ScrollConfiguration.of(context).copyWith(
+                            dragDevices: {
+                              PointerDeviceKind.touch,
+                              PointerDeviceKind.mouse,
+                              PointerDeviceKind.trackpad,
+                            },
                           ),
-                          scrollDirection: Axis.horizontal,
-                          itemCount: RoomItemType.values.length,
-                          separatorBuilder: (_, _) => const SizedBox(width: 10),
-                          itemBuilder: (context, index) {
-                            final type = RoomItemType.values[index];
-                            final label = strings.roomItemLabel(type);
-                            final tile = Container(
-                              key: ValueKey('tray_item_${type.name}'),
-                              width: 86,
-                              padding: const EdgeInsets.all(8),
-                              decoration: BoxDecoration(
-                                color: Colors.white,
-                                borderRadius: BorderRadius.circular(22),
-                                border: Border.all(
-                                  color: AppConfig.skyBlue,
-                                  width: 2.5,
-                                ),
-                              ),
-                              child: Column(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  RoomItemGraphic(type: type, size: 52),
-                                  const SizedBox(height: 2),
-                                  Text(
-                                    label,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w800,
-                                      color: AppConfig.warmBrown,
-                                    ),
+                          child: ListView.separated(
+                            controller: _trayController,
+                            physics: const BouncingScrollPhysics(),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 2,
+                            ),
+                            scrollDirection: Axis.horizontal,
+                            itemCount: RoomItemType.values.length,
+                            separatorBuilder: (_, _) =>
+                                const SizedBox(width: 10),
+                            itemBuilder: (context, index) {
+                              final type = RoomItemType.values[index];
+                              final label = strings.roomItemLabel(type);
+                              final tile = Container(
+                                key: ValueKey('tray_item_${type.name}'),
+                                width: 86,
+                                padding: const EdgeInsets.all(8),
+                                decoration: BoxDecoration(
+                                  color: Colors.white,
+                                  borderRadius: BorderRadius.circular(22),
+                                  border: Border.all(
+                                    color: AppConfig.skyBlue,
+                                    width: 2.5,
                                   ),
-                                ],
-                              ),
-                            );
-
-                            return LongPressDraggable<RoomItemType>(
-                              delay: const Duration(milliseconds: 140),
-                              data: type,
-                              feedback: Material(
-                                color: Colors.transparent,
-                                child: RoomItemGraphic(type: type, size: 78),
-                              ),
-                              childWhenDragging:
-                                  Opacity(opacity: 0.4, child: tile),
-                              child: GestureDetector(
-                                onTap: () => widget.controller.addRoomItem(
-                                  type,
-                                  x: 0.25 + (items.length % 4) * 0.16,
-                                  y: 0.58 + (items.length % 2) * 0.16,
                                 ),
-                                child: tile,
-                              ),
-                            );
-                          },
+                                child: Column(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    RoomItemGraphic(type: type, size: 52),
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      label,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w800,
+                                        color: AppConfig.warmBrown,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              );
+
+                              return LongPressDraggable<RoomItemType>(
+                                data: type,
+                                feedback: Material(
+                                  color: Colors.transparent,
+                                  child: RoomItemGraphic(type: type, size: 78),
+                                ),
+                                childWhenDragging:
+                                    Opacity(opacity: 0.4, child: tile),
+                                child: GestureDetector(
+                                  onTap: () => widget.controller.addRoomItem(
+                                    type,
+                                    x: 0.25 + (items.length % 4) * 0.16,
+                                    y: 0.58 + (items.length % 2) * 0.16,
+                                  ),
+                                  child: tile,
+                                ),
+                              );
+                            },
+                          ),
                         ),
                       ),
                       _TrayArrowButton(
