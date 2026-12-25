@@ -1,0 +1,529 @@
+import 'package:flutter/material.dart';
+
+import '../config/app_config.dart';
+import '../l10n/app_strings.dart';
+import '../models/pet.dart';
+import '../state/game_controller.dart';
+import '../widgets/art/hill_background.dart';
+import '../widgets/art/item_art.dart';
+import '../widgets/art/pet_avatar.dart';
+import '../widgets/big_icon_button.dart';
+import 'carrot_game_screen.dart';
+import 'daily_challenges_screen.dart';
+import 'pet_care_screen.dart';
+import 'room_screen.dart';
+
+class HomeScreen extends StatefulWidget {
+  final GameController controller;
+
+  const HomeScreen({super.key, required this.controller});
+
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
+  bool _spokeWelcome = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      widget.controller.refreshDailyTasksIfNewDay();
+    }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_spokeWelcome) {
+      _spokeWelcome = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          widget.controller.speakPrompt(widget.controller.strings.homeVoiceWelcome);
+        }
+      });
+    }
+  }
+
+  void _openPet(PetType type) {
+    widget.controller.playTap();
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => PetCareScreen(
+          controller: widget.controller,
+          initialPet: type,
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: widget.controller,
+      builder: (context, _) {
+        final strings = widget.controller.strings;
+        final state = widget.controller.state;
+        final completedTasks =
+            state.dailyTasks.where((task) => task.isCompleted).length;
+
+        return Scaffold(
+          body: HillBackground(
+            child: SafeArea(
+              child: Column(
+                children: [
+                  _TopHeader(
+                    strings: strings,
+                    soundEnabled: state.soundEnabled,
+                    voiceEnabled: state.voiceEnabled,
+                    onToggleLanguage: widget.controller.toggleLanguage,
+                    onToggleSound: widget.controller.toggleSound,
+                    onToggleVoice: widget.controller.toggleVoice,
+                    onSpeakWelcome: () =>
+                        widget.controller.speakPrompt(strings.homeVoiceWelcome),
+                  ),
+                  const SizedBox(height: 8),
+                  _BrandBanner(strings: strings),
+                  Expanded(
+                    child: LayoutBuilder(
+                      builder: (context, constraints) {
+                        final compact = constraints.maxWidth < 370 ||
+                            constraints.maxHeight < 420;
+                        final petSize = compact ? 104.0 : 124.0;
+                        return Center(
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 12),
+                            child: Wrap(
+                              alignment: WrapAlignment.center,
+                              crossAxisAlignment: WrapCrossAlignment.end,
+                              spacing: compact ? 8 : 16,
+                              runSpacing: 12,
+                              children: [
+                                _HillPetSpot(
+                                  key: const ValueKey('home_pet_bello'),
+                                  type: PetType.bello,
+                                  name: strings.petName(PetType.bello),
+                                  petState: widget.controller.pet(PetType.bello),
+                                  size: petSize,
+                                  onTap: () => _openPet(PetType.bello),
+                                ),
+                                _HillPetSpot(
+                                  key: const ValueKey('home_pet_hoppel'),
+                                  type: PetType.hoppel,
+                                  name: strings.petName(PetType.hoppel),
+                                  petState: widget.controller.pet(PetType.hoppel),
+                                  size: petSize + 10,
+                                  onTap: () => _openPet(PetType.hoppel),
+                                ),
+                                _HillPetSpot(
+                                  key: const ValueKey('home_pet_luna'),
+                                  type: PetType.luna,
+                                  name: strings.petName(PetType.luna),
+                                  petState: widget.controller.pet(PetType.luna),
+                                  size: petSize,
+                                  onTap: () => _openPet(PetType.luna),
+                                ),
+                              ],
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                  _BottomActivityDock(
+                    strings: strings,
+                    completedTasks: completedTasks,
+                    totalTasks: state.dailyTasks.length,
+                    onCarrots: () {
+                      widget.controller.playTap();
+                      Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) =>
+                              CarrotGameScreen(controller: widget.controller),
+                        ),
+                      );
+                    },
+                    onRoom: () {
+                      widget.controller.playTap();
+                      Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) =>
+                              RoomScreen(controller: widget.controller),
+                        ),
+                      );
+                    },
+                    onChallenges: () {
+                      widget.controller.playTap();
+                      Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => DailyChallengesScreen(
+                            controller: widget.controller,
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                  const SizedBox(height: 14),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _TopHeader extends StatelessWidget {
+  final AppStrings strings;
+  final bool soundEnabled;
+  final bool voiceEnabled;
+  final VoidCallback onToggleLanguage;
+  final VoidCallback onToggleSound;
+  final VoidCallback onToggleVoice;
+  final VoidCallback onSpeakWelcome;
+
+  const _TopHeader({
+    required this.strings,
+    required this.soundEnabled,
+    required this.voiceEnabled,
+    required this.onToggleLanguage,
+    required this.onToggleSound,
+    required this.onToggleVoice,
+    required this.onSpeakWelcome,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(14, 10, 14, 0),
+      child: Row(
+        children: [
+          _RoundPillButton(
+            key: const ValueKey('voice_replay_button'),
+            icon: Icons.record_voice_over_rounded,
+            color: AppConfig.carrotOrange,
+            onTap: onSpeakWelcome,
+          ),
+          const Spacer(),
+          _RoundPillButton(
+            key: const ValueKey('toggle_sound_button'),
+            icon: soundEnabled ? Icons.music_note_rounded : Icons.music_off_rounded,
+            color: soundEnabled ? AppConfig.meadowGreen : Colors.grey.shade500,
+            onTap: onToggleSound,
+          ),
+          const SizedBox(width: 8),
+          _RoundPillButton(
+            key: const ValueKey('toggle_voice_button'),
+            icon: voiceEnabled ? Icons.volume_up_rounded : Icons.volume_off_rounded,
+            color: voiceEnabled ? AppConfig.skyBlue : Colors.grey.shade500,
+            onTap: onToggleVoice,
+          ),
+          const SizedBox(width: 8),
+          GestureDetector(
+            key: const ValueKey('toggle_language_button'),
+            onTap: onToggleLanguage,
+            child: Container(
+              height: 46,
+              padding: const EdgeInsets.symmetric(horizontal: 14),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(24),
+                border: Border.all(color: AppConfig.sunnyYellow, width: 3),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.12),
+                    blurRadius: 6,
+                    offset: const Offset(0, 3),
+                  ),
+                ],
+              ),
+              child: Center(
+                child: Text(
+                  strings.isGerman ? 'DE' : 'EN',
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w900,
+                    fontSize: 16,
+                    color: AppConfig.warmBrown,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _RoundPillButton extends StatelessWidget {
+  final IconData icon;
+  final Color color;
+  final VoidCallback onTap;
+
+  const _RoundPillButton({
+    super.key,
+    required this.icon,
+    required this.color,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        width: 46,
+        height: 46,
+        decoration: BoxDecoration(
+          color: color,
+          shape: BoxShape.circle,
+          border: Border.all(color: Colors.white, width: 2.5),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.14),
+              blurRadius: 6,
+              offset: const Offset(0, 3),
+            ),
+          ],
+        ),
+        child: Icon(icon, color: Colors.white, size: 24),
+      ),
+    );
+  }
+}
+
+class _BrandBanner extends StatelessWidget {
+  final AppStrings strings;
+
+  const _BrandBanner({required this.strings});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 20),
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.90),
+        borderRadius: BorderRadius.circular(28),
+        border: Border.all(color: AppConfig.sunnyYellow, width: 3.5),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.10),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Column(
+        children: [
+          Text(
+            strings.appName,
+            style: const TextStyle(
+              fontSize: 28,
+              fontWeight: FontWeight.w900,
+              color: AppConfig.warmBrown,
+              letterSpacing: 0.4,
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            strings.tagline,
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w700,
+              color: AppConfig.carrotOrange,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _HillPetSpot extends StatefulWidget {
+  final PetType type;
+  final String name;
+  final PetState petState;
+  final double size;
+  final VoidCallback onTap;
+
+  const _HillPetSpot({
+    super.key,
+    required this.type,
+    required this.name,
+    required this.petState,
+    required this.size,
+    required this.onTap,
+  });
+
+  @override
+  State<_HillPetSpot> createState() => _HillPetSpotState();
+}
+
+class _HillPetSpotState extends State<_HillPetSpot> {
+  bool _pressed = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTapDown: (_) => setState(() => _pressed = true),
+      onTapUp: (_) {
+        setState(() => _pressed = false);
+        widget.onTap();
+      },
+      onTapCancel: () => setState(() => _pressed = false),
+      child: AnimatedScale(
+        scale: _pressed ? 0.93 : 1.0,
+        duration: const Duration(milliseconds: 120),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            PetAvatar(
+              type: widget.type,
+              size: widget.size,
+              isSleeping: widget.petState.isSleeping,
+            ),
+            const SizedBox(height: 4),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(color: AppConfig.sunnyYellow, width: 2.5),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.12),
+                    blurRadius: 6,
+                    offset: const Offset(0, 3),
+                  ),
+                ],
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    widget.name,
+                    style: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w900,
+                      color: AppConfig.warmBrown,
+                    ),
+                  ),
+                  if (widget.petState.isSleeping) ...[
+                    const SizedBox(width: 4),
+                    const Icon(
+                      Icons.bedtime_rounded,
+                      size: 16,
+                      color: AppConfig.nightSky,
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _BottomActivityDock extends StatelessWidget {
+  final AppStrings strings;
+  final int completedTasks;
+  final int totalTasks;
+  final VoidCallback onCarrots;
+  final VoidCallback onRoom;
+  final VoidCallback onChallenges;
+
+  const _BottomActivityDock({
+    required this.strings,
+    required this.completedTasks,
+    required this.totalTasks,
+    required this.onCarrots,
+    required this.onRoom,
+    required this.onChallenges,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 16),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.84),
+        borderRadius: BorderRadius.circular(32),
+        border: Border.all(color: Colors.white, width: 3),
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+        children: [
+          BigIconButton(
+            key: const ValueKey('nav_carrots_button'),
+            color: AppConfig.carrotOrange,
+            size: 68,
+            icon: const CarrotGraphic(size: 42),
+            label: strings.carrotsNav,
+            onTap: onCarrots,
+          ),
+          BigIconButton(
+            key: const ValueKey('nav_room_button'),
+            color: AppConfig.skyBlue,
+            size: 68,
+            icon: const Icon(Icons.chair_rounded),
+            label: strings.roomNav,
+            onTap: onRoom,
+          ),
+          Stack(
+            clipBehavior: Clip.none,
+            children: [
+              BigIconButton(
+                key: const ValueKey('nav_challenges_button'),
+                color: AppConfig.sunnyYellow,
+                foregroundColor: AppConfig.warmBrown,
+                size: 68,
+                icon: const Icon(Icons.star_rounded),
+                label: strings.challengesNav,
+                onTap: onChallenges,
+              ),
+              Positioned(
+                top: -4,
+                right: -4,
+                child: Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  decoration: BoxDecoration(
+                    color: AppConfig.meadowGreen,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: Colors.white, width: 2),
+                  ),
+                  child: Text(
+                    '$completedTasks/$totalTasks',
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w900,
+                      fontSize: 12,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
