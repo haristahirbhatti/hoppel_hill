@@ -7,6 +7,8 @@ import '../state/game_controller.dart';
 import '../widgets/art/item_art.dart';
 import '../widgets/art/pet_avatar.dart';
 import '../widgets/big_icon_button.dart';
+import '../widgets/parental_gate_dialog.dart';
+import 'parent_settings_screen.dart';
 
 class RoomScreen extends StatefulWidget {
   final GameController controller;
@@ -64,13 +66,29 @@ class _RoomScreenState extends State<RoomScreen> {
     widget.controller.addRoomItem(type, x: nx, y: ny);
   }
 
+  Future<void> _handleRoomTap(RoomTheme theme) async {
+    if (widget.controller.isRoomUnlocked(theme)) {
+      await widget.controller.selectRoom(theme);
+      return;
+    }
+    widget.controller.playTap();
+    final passed = await showParentalGate(context, widget.controller.strings);
+    if (!passed || !mounted) return;
+    await Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => ParentSettingsScreen(controller: widget.controller),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return AnimatedBuilder(
       animation: widget.controller,
       builder: (context, _) {
         final strings = widget.controller.strings;
-        final items = widget.controller.state.roomItems;
+        final items = widget.controller.activeRoomItems;
+        final activeRoom = widget.controller.state.activeRoom;
 
         return Scaffold(
           backgroundColor: AppConfig.creamWhite,
@@ -137,6 +155,66 @@ class _RoomScreenState extends State<RoomScreen> {
                     ],
                   ),
                 ),
+                SizedBox(
+                  height: 44,
+                  child: ListView(
+                    padding: const EdgeInsets.symmetric(horizontal: 14),
+                    scrollDirection: Axis.horizontal,
+                    children: RoomTheme.values.map((theme) {
+                      final selected = theme == activeRoom;
+                      final unlocked = widget.controller.isRoomUnlocked(theme);
+                      return Padding(
+                        padding: const EdgeInsets.only(right: 8),
+                        child: GestureDetector(
+                          key: ValueKey('room_tab_${theme.name}'),
+                          onTap: () => _handleRoomTap(theme),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 8,
+                            ),
+                            decoration: BoxDecoration(
+                              color: selected
+                                  ? AppConfig.skyBlue
+                                  : Colors.white,
+                              borderRadius: BorderRadius.circular(20),
+                              border: Border.all(
+                                color: selected
+                                    ? Colors.white
+                                    : AppConfig.skyBlue,
+                                width: 2.5,
+                              ),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                if (!unlocked) ...[
+                                  const Icon(
+                                    Icons.lock_rounded,
+                                    size: 16,
+                                    color: AppConfig.carrotOrange,
+                                  ),
+                                  const SizedBox(width: 4),
+                                ],
+                                Text(
+                                  strings.roomThemeName(theme),
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w900,
+                                    color: selected
+                                        ? Colors.white
+                                        : AppConfig.warmBrown,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      );
+                    }).toList(),
+                  ),
+                ),
+                const SizedBox(height: 8),
                 Expanded(
                   child: Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 14),
@@ -169,8 +247,8 @@ class _RoomScreenState extends State<RoomScreen> {
                               final h = constraints.maxHeight;
                               return Stack(
                                 children: [
-                                  const Positioned.fill(
-                                    child: _CozyRoomBackdrop(),
+                                  Positioned.fill(
+                                    child: _CozyRoomBackdrop(theme: activeRoom),
                                   ),
                                   Positioned(
                                     left: w * 0.44,
@@ -309,26 +387,62 @@ class _RoomScreenState extends State<RoomScreen> {
 }
 
 class _CozyRoomBackdrop extends StatelessWidget {
-  const _CozyRoomBackdrop();
+  final RoomTheme theme;
+
+  const _CozyRoomBackdrop({required this.theme});
 
   @override
   Widget build(BuildContext context) {
-    return CustomPaint(painter: _CozyRoomPainter());
+    return CustomPaint(painter: _CozyRoomPainter(theme: theme));
   }
 }
 
 class _CozyRoomPainter extends CustomPainter {
+  final RoomTheme theme;
+
+  const _CozyRoomPainter({required this.theme});
+
   @override
   void paint(Canvas canvas, Size size) {
-    // Soft pastel wall
+    final Color wallColor;
+    final Color floorColor;
+    final Color windowSky;
+    final Color windowHill;
+    final Color windowOrb;
+
+    switch (theme) {
+      case RoomTheme.cozyBedroom:
+        wallColor = const Color(0xFFFFF4D6);
+        floorColor = const Color(0xFFE7B98A);
+        windowSky = AppConfig.skyBlue;
+        windowHill = AppConfig.meadowGreen;
+        windowOrb = AppConfig.sunnyYellow;
+        break;
+      case RoomTheme.gardenPlayroom:
+        wallColor = const Color(0xFFE5F9E7);
+        floorColor = const Color(0xFFD6E6B8);
+        windowSky = AppConfig.softSky;
+        windowHill = AppConfig.deepMeadow;
+        windowOrb = AppConfig.sunnyYellow;
+        break;
+      case RoomTheme.starryAttic:
+        wallColor = const Color(0xFFE9E6FF);
+        floorColor = const Color(0xFFC59B76);
+        windowSky = AppConfig.nightSky;
+        windowHill = const Color(0xFF38824B);
+        windowOrb = AppConfig.sunnyYellow;
+        break;
+    }
+
+    // Wall
     canvas.drawRect(
       Rect.fromLTWH(0, 0, size.width, size.height * 0.56),
-      Paint()..color = const Color(0xFFFFF4D6),
+      Paint()..color = wallColor,
     );
-    // Warm wooden floor
+    // Floor
     canvas.drawRect(
       Rect.fromLTWH(0, size.height * 0.56, size.width, size.height * 0.44),
-      Paint()..color = const Color(0xFFE7B98A),
+      Paint()..color = floorColor,
     );
     // Baseboard
     canvas.drawRect(
@@ -336,7 +450,7 @@ class _CozyRoomPainter extends CustomPainter {
       Paint()..color = Colors.white,
     );
 
-    // Sunny window looking out at Hoppel's Hill
+    // Window
     final winRect = RRect.fromRectAndRadius(
       Rect.fromCenter(
         center: Offset(size.width * 0.50, size.height * 0.24),
@@ -345,19 +459,29 @@ class _CozyRoomPainter extends CustomPainter {
       ),
       const Radius.circular(18),
     );
-    canvas.drawRRect(winRect, Paint()..color = AppConfig.skyBlue);
+    canvas.drawRRect(winRect, Paint()..color = windowSky);
     canvas.save();
     canvas.clipRRect(winRect);
     canvas.drawCircle(
       Offset(size.width * 0.50, size.height * 0.39),
       size.width * 0.22,
-      Paint()..color = AppConfig.meadowGreen,
+      Paint()..color = windowHill,
     );
     canvas.drawCircle(
       Offset(size.width * 0.59, size.height * 0.16),
       14,
-      Paint()..color = AppConfig.sunnyYellow,
+      Paint()..color = windowOrb,
     );
+    if (theme == RoomTheme.starryAttic) {
+      canvas.drawCircle(
+        Offset(size.width * 0.62, size.height * 0.14),
+        12,
+        Paint()..color = windowSky,
+      );
+      final star = Paint()..color = Colors.white;
+      canvas.drawCircle(Offset(size.width * 0.40, size.height * 0.16), 2.5, star);
+      canvas.drawCircle(Offset(size.width * 0.46, size.height * 0.21), 2.0, star);
+    }
     canvas.restore();
     canvas.drawRRect(
       winRect,
@@ -369,7 +493,8 @@ class _CozyRoomPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+  bool shouldRepaint(covariant _CozyRoomPainter oldDelegate) =>
+      oldDelegate.theme != theme;
 }
 
 class _DraggablePlacedItem extends StatefulWidget {

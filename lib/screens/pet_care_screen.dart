@@ -28,6 +28,7 @@ class _PetCareScreenState extends State<PetCareScreen> {
   late PetType _selectedPet;
   PetActivity _activity = PetActivity.idle;
   Timer? _activityTimer;
+  bool _didPerformCare = false;
 
   @override
   void initState() {
@@ -99,6 +100,9 @@ class _PetCareScreenState extends State<PetCareScreen> {
                           onTap: () {
                             widget.controller.clearLastUnlockedSticker();
                             widget.controller.playTap();
+                            if (_didPerformCare) {
+                              widget.controller.onActivityFinished();
+                            }
                             Navigator.of(context).pop();
                           },
                         ),
@@ -256,6 +260,7 @@ class _PetCareScreenState extends State<PetCareScreen> {
                           icon: const Icon(Icons.restaurant_rounded),
                           label: strings.feedLabel,
                           onTap: () {
+                            _didPerformCare = true;
                             _triggerTempActivity(PetActivity.eating);
                             widget.controller.feedPet(_selectedPet);
                           },
@@ -267,6 +272,7 @@ class _PetCareScreenState extends State<PetCareScreen> {
                           icon: const Icon(Icons.bathtub_rounded),
                           label: strings.batheLabel,
                           onTap: () {
+                            _didPerformCare = true;
                             _triggerTempActivity(PetActivity.bathing);
                             widget.controller.bathePet(_selectedPet);
                           },
@@ -287,6 +293,7 @@ class _PetCareScreenState extends State<PetCareScreen> {
                           ),
                           label: strings.sleepLabel,
                           onTap: () {
+                            _didPerformCare = true;
                             _activityTimer?.cancel();
                             setState(() => _activity = PetActivity.idle);
                             widget.controller.toggleSleepPet(_selectedPet);

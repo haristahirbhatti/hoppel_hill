@@ -1,0 +1,19 @@
+name: hoppel_android_ads
+description: Android-only Google Play Families child-directed ad wrapper for Hoppel Hill (no iOS ad SDK).
+version: 1.0.0
+publish_to: none
+
+environment:
+  sdk: ^3.10.4
+  flutter: '>=3.3.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+flutter:
+  plugin:
+    platforms:
+      android:
+        package: com.hoppelhill.hoppel_android_ads
+        pluginClass: HoppelAndroidAdsPlugin

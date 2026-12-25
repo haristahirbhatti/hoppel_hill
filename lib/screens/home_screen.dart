@@ -8,8 +8,11 @@ import '../widgets/art/hill_background.dart';
 import '../widgets/art/item_art.dart';
 import '../widgets/art/pet_avatar.dart';
 import '../widgets/big_icon_button.dart';
+import '../widgets/parental_gate_dialog.dart';
+import '../widgets/privacy_policy_sheet.dart';
 import 'carrot_game_screen.dart';
 import 'daily_challenges_screen.dart';
+import 'parent_settings_screen.dart';
 import 'pet_care_screen.dart';
 import 'room_screen.dart';
 
@@ -69,6 +72,24 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     );
   }
 
+  Future<void> _openParentSettings() async {
+    widget.controller.playTap();
+    final passed = await showParentalGate(context, widget.controller.strings);
+    if (!passed || !mounted) return;
+    await Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => ParentSettingsScreen(controller: widget.controller),
+      ),
+    );
+  }
+
+  Future<void> _openPrivacyPolicy() async {
+    widget.controller.playTap();
+    final passed = await showParentalGate(context, widget.controller.strings);
+    if (!passed || !mounted) return;
+    await showPrivacyPolicySheet(context, widget.controller.strings);
+  }
+
   @override
   Widget build(BuildContext context) {
     return AnimatedBuilder(
@@ -86,13 +107,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 children: [
                   _TopHeader(
                     strings: strings,
-                    soundEnabled: state.soundEnabled,
-                    voiceEnabled: state.voiceEnabled,
-                    onToggleLanguage: widget.controller.toggleLanguage,
-                    onToggleSound: widget.controller.toggleSound,
-                    onToggleVoice: widget.controller.toggleVoice,
                     onSpeakWelcome: () =>
                         widget.controller.speakPrompt(strings.homeVoiceWelcome),
+                    onOpenPrivacy: _openPrivacyPolicy,
+                    onOpenSettings: _openParentSettings,
                   ),
                   const SizedBox(height: 8),
                   _BrandBanner(strings: strings),
@@ -188,21 +206,15 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
 class _TopHeader extends StatelessWidget {
   final AppStrings strings;
-  final bool soundEnabled;
-  final bool voiceEnabled;
-  final VoidCallback onToggleLanguage;
-  final VoidCallback onToggleSound;
-  final VoidCallback onToggleVoice;
   final VoidCallback onSpeakWelcome;
+  final VoidCallback onOpenPrivacy;
+  final VoidCallback onOpenSettings;
 
   const _TopHeader({
     required this.strings,
-    required this.soundEnabled,
-    required this.voiceEnabled,
-    required this.onToggleLanguage,
-    required this.onToggleSound,
-    required this.onToggleVoice,
     required this.onSpeakWelcome,
+    required this.onOpenPrivacy,
+    required this.onOpenSettings,
   });
 
   @override
@@ -218,49 +230,74 @@ class _TopHeader extends StatelessWidget {
             onTap: onSpeakWelcome,
           ),
           const Spacer(),
-          _RoundPillButton(
-            key: const ValueKey('toggle_sound_button'),
-            icon: soundEnabled ? Icons.music_note_rounded : Icons.music_off_rounded,
-            color: soundEnabled ? AppConfig.meadowGreen : Colors.grey.shade500,
-            onTap: onToggleSound,
-          ),
-          const SizedBox(width: 8),
-          _RoundPillButton(
-            key: const ValueKey('toggle_voice_button'),
-            icon: voiceEnabled ? Icons.volume_up_rounded : Icons.volume_off_rounded,
-            color: voiceEnabled ? AppConfig.skyBlue : Colors.grey.shade500,
-            onTap: onToggleVoice,
-          ),
-          const SizedBox(width: 8),
           GestureDetector(
-            key: const ValueKey('toggle_language_button'),
-            onTap: onToggleLanguage,
+            key: const ValueKey('home_privacy_button'),
+            onTap: onOpenPrivacy,
             child: Container(
-              height: 46,
-              padding: const EdgeInsets.symmetric(horizontal: 14),
+              height: 44,
+              padding: const EdgeInsets.symmetric(horizontal: 12),
               decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(24),
-                border: Border.all(color: AppConfig.sunnyYellow, width: 3),
+                color: Colors.white.withValues(alpha: 0.92),
+                borderRadius: BorderRadius.circular(22),
+                border: Border.all(color: AppConfig.skyBlue, width: 2.5),
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.12),
+                    color: Colors.black.withValues(alpha: 0.10),
                     blurRadius: 6,
                     offset: const Offset(0, 3),
                   ),
                 ],
               ),
-              child: Center(
-                child: Text(
-                  strings.isGerman ? 'DE' : 'EN',
-                  style: const TextStyle(
-                    fontWeight: FontWeight.w900,
-                    fontSize: 16,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(
+                    Icons.privacy_tip_rounded,
+                    size: 18,
+                    color: AppConfig.skyBlue,
+                  ),
+                  const SizedBox(width: 5),
+                  Text(
+                    strings.privacyButtonLabel,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w800,
+                      fontSize: 13,
+                      color: AppConfig.warmBrown,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Stack(
+            clipBehavior: Clip.none,
+            children: [
+              _RoundPillButton(
+                key: const ValueKey('home_parent_settings_button'),
+                icon: Icons.settings_rounded,
+                color: AppConfig.skyBlue,
+                onTap: onOpenSettings,
+              ),
+              Positioned(
+                right: -2,
+                bottom: -2,
+                child: Container(
+                  width: 18,
+                  height: 18,
+                  decoration: BoxDecoration(
+                    color: AppConfig.sunnyYellow,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: Colors.white, width: 1.5),
+                  ),
+                  child: const Icon(
+                    Icons.lock_rounded,
+                    size: 11,
                     color: AppConfig.warmBrown,
                   ),
                 ),
               ),
-            ),
+            ],
           ),
         ],
       ),

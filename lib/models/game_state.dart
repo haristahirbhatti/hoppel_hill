@@ -7,6 +7,8 @@ class GameState {
   final AppLanguage language;
   final bool soundEnabled;
   final bool voiceEnabled;
+  final bool hasUnlockedAll;
+  final RoomTheme activeRoom;
   final Map<PetType, PetState> pets;
   final int totalCarrotsCaught;
   final List<PlacedRoomItem> roomItems;
@@ -18,6 +20,8 @@ class GameState {
     required this.language,
     required this.soundEnabled,
     required this.voiceEnabled,
+    this.hasUnlockedAll = false,
+    this.activeRoom = RoomTheme.cozyBedroom,
     required this.pets,
     required this.totalCarrotsCaught,
     required this.roomItems,
@@ -34,6 +38,8 @@ class GameState {
       language: language,
       soundEnabled: true,
       voiceEnabled: true,
+      hasUnlockedAll: false,
+      activeRoom: RoomTheme.cozyBedroom,
       pets: {
         PetType.bello: const PetState(type: PetType.bello, hunger: 2, clean: 4, rest: 4),
         PetType.luna: const PetState(type: PetType.luna, hunger: 3, clean: 2, rest: 4),
@@ -41,8 +47,20 @@ class GameState {
       },
       totalCarrotsCaught: 0,
       roomItems: const [
-        PlacedRoomItem(id: 'rug_start', type: RoomItemType.rug, x: 0.50, y: 0.78),
-        PlacedRoomItem(id: 'bed_start', type: RoomItemType.bed, x: 0.24, y: 0.72),
+        PlacedRoomItem(
+          id: 'rug_start',
+          room: RoomTheme.cozyBedroom,
+          type: RoomItemType.rug,
+          x: 0.50,
+          y: 0.78,
+        ),
+        PlacedRoomItem(
+          id: 'bed_start',
+          room: RoomTheme.cozyBedroom,
+          type: RoomItemType.bed,
+          x: 0.24,
+          y: 0.72,
+        ),
       ],
       lastChallengeDate: todayKey,
       dailyTasks: defaultDailyTasksForDate(todayKey),
@@ -97,6 +115,8 @@ class GameState {
     AppLanguage? language,
     bool? soundEnabled,
     bool? voiceEnabled,
+    bool? hasUnlockedAll,
+    RoomTheme? activeRoom,
     Map<PetType, PetState>? pets,
     int? totalCarrotsCaught,
     List<PlacedRoomItem>? roomItems,
@@ -108,6 +128,8 @@ class GameState {
       language: language ?? this.language,
       soundEnabled: soundEnabled ?? this.soundEnabled,
       voiceEnabled: voiceEnabled ?? this.voiceEnabled,
+      hasUnlockedAll: hasUnlockedAll ?? this.hasUnlockedAll,
+      activeRoom: activeRoom ?? this.activeRoom,
       pets: pets ?? this.pets,
       totalCarrotsCaught: totalCarrotsCaught ?? this.totalCarrotsCaught,
       roomItems: roomItems ?? this.roomItems,
@@ -121,6 +143,8 @@ class GameState {
         'language': language.name,
         'soundEnabled': soundEnabled,
         'voiceEnabled': voiceEnabled,
+        'hasUnlockedAll': hasUnlockedAll,
+        'activeRoom': activeRoom.name,
         'pets': pets.map((k, v) => MapEntry(k.name, v.toJson())),
         'totalCarrotsCaught': totalCarrotsCaught,
         'roomItems': roomItems.map((e) => e.toJson()).toList(),
@@ -134,6 +158,11 @@ class GameState {
     final language = AppLanguage.values.firstWhere(
       (e) => e.name == langName,
       orElse: () => AppLanguage.en,
+    );
+    final roomName = json['activeRoom'] as String? ?? 'cozyBedroom';
+    final activeRoom = RoomTheme.values.firstWhere(
+      (e) => e.name == roomName,
+      orElse: () => RoomTheme.cozyBedroom,
     );
 
     final rawPets = json['pets'] as Map<String, dynamic>? ?? {};
@@ -177,6 +206,8 @@ class GameState {
       language: language,
       soundEnabled: json['soundEnabled'] as bool? ?? true,
       voiceEnabled: json['voiceEnabled'] as bool? ?? true,
+      hasUnlockedAll: json['hasUnlockedAll'] as bool? ?? false,
+      activeRoom: activeRoom,
       pets: pets,
       totalCarrotsCaught: (json['totalCarrotsCaught'] as num?)?.toInt() ?? 0,
       roomItems: roomItems,

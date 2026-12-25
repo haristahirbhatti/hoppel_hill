@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hoppel_hill/config/app_config.dart';
 import 'package:hoppel_hill/l10n/app_strings.dart';
@@ -5,7 +6,9 @@ import 'package:hoppel_hill/models/daily_challenge.dart';
 import 'package:hoppel_hill/models/game_state.dart';
 import 'package:hoppel_hill/models/pet.dart';
 import 'package:hoppel_hill/models/room_item.dart';
+import 'package:hoppel_hill/services/ad_service.dart';
 import 'package:hoppel_hill/services/audio_voice_service.dart';
+import 'package:hoppel_hill/services/purchase_service.dart';
 import 'package:hoppel_hill/services/storage_service.dart';
 import 'package:hoppel_hill/state/game_controller.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -133,5 +136,80 @@ void main() {
     expect(en.appName, AppConfig.appName);
     expect(en.tagline, 'Your Little Pet Adventure!');
     expect(de.tagline, 'Dein kleines Haustier-Abenteuer!');
+  });
+
+  test('AdService only shows on Android after activity cap and respects cooldown/removal',
+      () async {
+    var now = DateTime(2026, 12, 25, 12, 0);
+    final ads = AdService(enableNativeBridge: false, clock: () => now);
+
+    // iOS: never shows ads
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    expect(ads.isAndroidAdPlatform, isFalse);
+    expect(
+      await ads.recordFinishedActivityAndMaybeShowAd(adsRemoved: false),
+      isFalse,
+    );
+
+    // Android: requires minActivitiesBetweenAds (2), respects cooldown (3 min)
+    debugDefaultTargetPlatformOverride = TargetPlatform.android;
+    expect(ads.isAndroidAdPlatform, isTrue);
+    expect(
+      await ads.recordFinishedActivityAndMaybeShowAd(adsRemoved: false),
+      isFalse,
+    );
+    expect(
+      await ads.recordFinishedActivityAndMaybeShowAd(adsRemoved: false),
+      isTrue,
+    );
+    expect(ads.adsShownThisSession, 1);
+
+    // Cooldown blocks immediate next ad even after 2 more activities
+    await ads.recordFinishedActivityAndMaybeShowAd(adsRemoved: false);
+    expect(
+      await ads.recordFinishedActivityAndMaybeShowAd(adsRemoved: false),
+      isFalse,
+    );
+
+    // Advance clock past cooldown -> allowed
+    now = now.add(const Duration(minutes: 4));
+    expect(
+      await ads.recordFinishedActivityAndMaybeShowAd(adsRemoved: false),
+      isTrue,
+    );
+
+    // Once adsRemoved is true, no ads ever show
+    now = now.add(const Duration(minutes: 10));
+    await ads.recordFinishedActivityAndMaybeShowAd(adsRemoved: true);
+    expect(ads.adsShownThisSession, 2);
+
+    debugDefaultTargetPlatformOverride = null;
+  });
+
+  test('One-time unlock unlocks extra rooms with independent item lists',
+      () async {
+    final controller = GameController(
+      audio: AudioVoiceService(enablePlugins: false),
+      ads: AdService(enableNativeBridge: false),
+      purchases: PurchaseService(enableStorePlugin: false, onUnlocked: () {}),
+    );
+    await controller.load();
+
+    expect(controller.isRoomUnlocked(RoomTheme.cozyBedroom), isTrue);
+    expect(controller.isRoomUnlocked(RoomTheme.gardenPlayroom), isFalse);
+
+    await controller.selectRoom(RoomTheme.gardenPlayroom);
+    expect(controller.state.activeRoom, RoomTheme.cozyBedroom);
+
+    await controller.grantUnlockAll();
+    expect(controller.isRoomUnlocked(RoomTheme.gardenPlayroom), isTrue);
+
+    await controller.selectRoom(RoomTheme.gardenPlayroom);
+    expect(controller.state.activeRoom, RoomTheme.gardenPlayroom);
+    await controller.addRoomItem(RoomItemType.plant);
+    expect(controller.activeRoomItems.length, 1);
+
+    await controller.selectRoom(RoomTheme.cozyBedroom);
+    expect(controller.activeRoomItems.length, 2);
   });
 }

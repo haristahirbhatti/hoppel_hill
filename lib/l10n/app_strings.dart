@@ -183,4 +183,92 @@ class AppStrings {
   String get voiceOffLabel => isGerman ? 'Stimme aus' : 'Voice Off';
   String get soundOnLabel => isGerman ? 'Ton an' : 'Sound On';
   String get soundOffLabel => isGerman ? 'Ton aus' : 'Sound Off';
+
+  // Milestone 5: Parental Gate, Settings, Privacy & Purchase
+  String get parentGateTitle =>
+      isGerman ? 'Nur für Erwachsene' : 'Parents Only';
+  String get parentGatePrompt => isGerman
+      ? 'Bitte löse diese Aufgabe, um fortzufahren:'
+      : 'Please solve this problem to continue:';
+  String get parentGateWrong => isGerman
+      ? 'Fast! Versuch es noch einmal.'
+      : 'Not quite! Please try again.';
+  String get cancelLabel => isGerman ? 'Abbrechen' : 'Cancel';
+
+  String get parentSettingsTitle =>
+      isGerman ? 'Elternbereich' : 'Parent Settings';
+  String get languageSettingTitle => isGerman ? 'Sprache' : 'Language';
+  String get soundSettingTitle => isGerman ? 'Soundeffekte' : 'Sound Effects';
+  String get voiceSettingTitle =>
+      isGerman ? 'Sprachansagen' : 'Voice Instructions';
+
+  String purchaseBundleTitle({required bool isAndroid}) {
+    if (isAndroid) {
+      return isGerman
+          ? 'Werbung entfernen + Extra-Zimmer'
+          : 'Remove Ads + Extra Rooms';
+    }
+    return isGerman ? 'Extra-Zimmer freischalten' : 'Extra Rooms';
+  }
+
+  String purchaseBundleSubtitle({required bool isAndroid}) {
+    if (isAndroid) {
+      return isGerman
+          ? 'Einmaliger Kauf: keine Werbung mehr und 2 neue Zimmer!'
+          : 'One-time purchase: no more ads plus 2 extra rooms!';
+    }
+    return isGerman
+        ? 'Einmaliger Kauf: schaltet 2 neue Zimmer zum Dekorieren frei!'
+        : 'One-time purchase: unlocks 2 extra rooms to decorate!';
+  }
+
+  String get unlockedLabel => isGerman ? 'Freigeschaltet!' : 'Unlocked!';
+  String get buyOnceLabel => isGerman ? 'Freischalten' : 'Unlock';
+  String get restorePurchaseLabel =>
+      isGerman ? 'Kauf wiederherstellen' : 'Restore Purchase';
+  String get purchaseSuccessMsg => isGerman
+      ? 'Vielen Dank! Alles wurde freigeschaltet.'
+      : 'Thank you! Everything is now unlocked.';
+  String get purchaseRestoredMsg => isGerman
+      ? 'Käufe wurden geprüft.'
+      : 'Purchases checked and restored.';
+  String get storeUnavailableMsg => isGerman
+      ? 'Store offline oder nicht eingerichtet. Im Testmodus kannst du unten testen.'
+      : 'Store unavailable offline. You can test the unlock below in debug mode.';
+  String get debugUnlockLabel => isGerman
+      ? 'Test-Freischaltung (nur Entwicklung)'
+      : 'Test Unlock (Development Only)';
+
+  String get privacyButtonLabel => isGerman ? 'Datenschutz' : 'Privacy';
+  String get privacyTitle =>
+      isGerman ? 'Datenschutzerklärung' : 'Privacy Policy';
+  String get privacySummary => isGerman
+      ? '• Hoppel Hill funktioniert komplett offline und speichert Fortschritte nur auf diesem Gerät.\n'
+          '• Keine Konten, kein Chat, keine Analysen, kein Standort, keine Kamera und kein Mikrofon.\n'
+          '• Android: zeigt nur kindgerechte, nicht-personalisierte Werbung nach abgeschlossenen Aktivitäten (ohne Werbe-ID).\n'
+          '• iOS: enthält keine Werbung von Drittanbietern.\n'
+          '• Einstellungen, Käufe und externe Links sind durch eine Kindersicherung geschützt.'
+      : '• Hoppel Hill works offline and saves progress only on this device.\n'
+          '• No accounts, chat, analytics, location, camera, or microphone.\n'
+          '• Android: shows only child-directed, non-personalized Families ads after finished activities (with no Advertising ID).\n'
+          '• iOS: contains no third-party ads.\n'
+          '• Settings, purchases, and external links are protected behind a parental gate.';
+  String get openOnlinePolicyLabel => isGerman
+      ? 'Online-Datenschutz öffnen'
+      : 'Open Online Privacy Policy';
+
+  String roomThemeName(RoomTheme theme) {
+    switch (theme) {
+      case RoomTheme.cozyBedroom:
+        return isGerman ? 'Schlafzimmer' : 'Cozy Room';
+      case RoomTheme.gardenPlayroom:
+        return isGerman ? 'Gartenzimmer' : 'Garden Room';
+      case RoomTheme.starryAttic:
+        return isGerman ? 'Sternenzimmer' : 'Starry Loft';
+    }
+  }
+
+  String get extraRoomsLockedTip => isGerman
+      ? 'Extra-Zimmer im Elternbereich freischalten'
+      : 'Unlock extra rooms in Parent Settings';
 }

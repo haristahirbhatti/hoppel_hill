@@ -128,6 +128,7 @@ class _CarrotGameScreenState extends State<CarrotGameScreen>
         widget.controller.speakPrompt(
           widget.controller.strings.carrotGameCompleteVoice,
         );
+        widget.controller.onActivityFinished();
       }
     } else {
       _carrots

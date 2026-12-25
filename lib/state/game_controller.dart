@@ -7,12 +7,16 @@ import '../models/daily_challenge.dart';
 import '../models/game_state.dart';
 import '../models/pet.dart';
 import '../models/room_item.dart';
+import '../services/ad_service.dart';
 import '../services/audio_voice_service.dart';
+import '../services/purchase_service.dart';
 import '../services/storage_service.dart';
 
 class GameController extends ChangeNotifier {
   final StorageService _storage;
   final AudioVoiceService _audio;
+  final AdService _ads;
+  late final PurchaseService _purchases;
 
   GameState _state;
   bool _loaded = false;
@@ -21,18 +25,37 @@ class GameController extends ChangeNotifier {
   GameController({
     StorageService? storage,
     AudioVoiceService? audio,
+    AdService? ads,
+    PurchaseService? purchases,
     GameState? initialState,
   })  : _storage = storage ?? StorageService(),
         _audio = audio ?? AudioVoiceService(),
+        _ads = ads ?? AdService(),
         _state = initialState ??
             GameState.initial(
               todayKey: (storage ?? StorageService()).todayKey(),
-            );
+            ) {
+    _purchases = purchases ??
+        PurchaseService(
+          onUnlocked: () {
+            unawaited(grantUnlockAll());
+          },
+        );
+  }
 
   GameState get state => _state;
   bool get isLoaded => _loaded;
   AppStrings get strings => AppStrings(_state.language);
   StickerType? get lastUnlockedSticker => _lastUnlockedSticker;
+  AdService get adService => _ads;
+  PurchaseService get purchaseService => _purchases;
+
+  bool isRoomUnlocked(RoomTheme theme) =>
+      theme == RoomTheme.cozyBedroom || _state.hasUnlockedAll;
+
+  List<PlacedRoomItem> get activeRoomItems => _state.roomItems
+      .where((item) => item.room == _state.activeRoom)
+      .toList();
 
   void clearLastUnlockedSticker() {
     if (_lastUnlockedSticker != null) {
@@ -45,6 +68,8 @@ class GameController extends ChangeNotifier {
     _state = await _storage.loadState(defaultLanguage: defaultLanguage);
     _loaded = true;
     notifyListeners();
+    unawaited(_ads.initialize(adsRemoved: _state.hasUnlockedAll));
+    unawaited(_purchases.initialize());
   }
 
   /// Refreshes the 3 daily tasks automatically if a new calendar day started.
@@ -92,6 +117,39 @@ class GameController extends ChangeNotifier {
     if (!next) {
       unawaited(_audio.stopVoice());
     }
+  }
+
+  Future<void> grantUnlockAll() async {
+    if (_state.hasUnlockedAll) return;
+    _state = _state.copyWith(hasUnlockedAll: true);
+    notifyListeners();
+    await _storage.saveState(_state);
+    unawaited(_audio.playSfx(SoundEffect.sticker, enabled: _state.soundEnabled));
+  }
+
+  Future<void> setDebugUnlockAll(bool unlocked) async {
+    _state = _state.copyWith(
+      hasUnlockedAll: unlocked,
+      activeRoom: !unlocked ? RoomTheme.cozyBedroom : _state.activeRoom,
+    );
+    notifyListeners();
+    await _storage.saveState(_state);
+  }
+
+  Future<void> selectRoom(RoomTheme theme) async {
+    if (!isRoomUnlocked(theme)) return;
+    if (_state.activeRoom == theme) return;
+    _state = _state.copyWith(activeRoom: theme);
+    notifyListeners();
+    await _storage.saveState(_state);
+    playTap();
+  }
+
+  /// Called only when a child completes an activity (e.g. mini-game round or pet care exit).
+  Future<bool> onActivityFinished() async {
+    return _ads.recordFinishedActivityAndMaybeShowAd(
+      adsRemoved: _state.hasUnlockedAll,
+    );
   }
 
   void speakPrompt(String text) {
@@ -190,6 +248,7 @@ class GameController extends ChangeNotifier {
   }) async {
     final newItem = PlacedRoomItem(
       id: '${type.name}_${DateTime.now().microsecondsSinceEpoch}',
+      room: _state.activeRoom,
       type: type,
       x: x,
       y: y,
@@ -221,7 +280,10 @@ class GameController extends ChangeNotifier {
   }
 
   Future<void> clearRoom() async {
-    _state = _state.copyWith(roomItems: const []);
+    final updated = _state.roomItems
+        .where((item) => item.room != _state.activeRoom)
+        .toList();
+    _state = _state.copyWith(roomItems: updated);
     notifyListeners();
     await _storage.saveState(_state);
     unawaited(_audio.playSfx(SoundEffect.tap, enabled: _state.soundEnabled));
@@ -264,6 +326,7 @@ class GameController extends ChangeNotifier {
   @override
   void dispose() {
     _audio.dispose();
+    _purchases.dispose();
     super.dispose();
   }
 }
