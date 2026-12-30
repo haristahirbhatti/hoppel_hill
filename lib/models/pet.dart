@@ -1,8 +1,27 @@
 import '../config/app_config.dart';
 
-enum PetType { bello, luna, hoppel }
+enum PetType { bello, luna, hoppel, fipsi, pippa, milo }
 
 enum PetActivity { idle, eating, bathing, sleeping }
+
+extension PetTypeInfo on PetType {
+  bool get isStarter =>
+      this == PetType.bello ||
+      this == PetType.luna ||
+      this == PetType.hoppel;
+
+  static const List<PetType> starterPets = [
+    PetType.bello,
+    PetType.luna,
+    PetType.hoppel,
+  ];
+
+  static const List<PetType> unlockablePets = [
+    PetType.fipsi,
+    PetType.pippa,
+    PetType.milo,
+  ];
+}
 
 class PetState {
   final PetType type;

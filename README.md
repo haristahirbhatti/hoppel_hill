@@ -12,6 +12,7 @@
 3. **Mini-Game:** Catch falling carrots with Hoppel (stress-free, no game-over timer).
 4. **Room Decoration:** Drag-and-drop cozy room decorator with persistent local layout (plus 2 extra rooms unlocked via the one-time purchase).
 5. **Daily Challenges & Sticker Book:** 3 gentle daily tasks that reward collectible stickers, resetting on a new day with zero penalty if a day is missed.
+6. **15-Day Hill Festival Leaderboard & Animal Unlocking:** Offline, Play Families–safe 15-day leaderboard where catching carrots, caring for pets, and completing daily tasks earn points; finishing in the Top 3 after 15 days unlocks new careable animals (**Fipsi** the Fox, **Pippa** the Duckling, **Milo** the Bear Cub).
 
 ## Privacy & Store Release Checklist (Play Store / App Store)
 

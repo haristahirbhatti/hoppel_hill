@@ -89,5 +89,14 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('nav_challenges_button')));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('daily_back_button')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('daily_back_button')));
+    await tester.pumpAndSettle();
+
+    // Open 15-Day Leaderboard
+    await tester.tap(find.byKey(const ValueKey('nav_leaderboard_button')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('unlockable_pet_fipsi')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('leaderboard_back_button')));
+    await tester.pumpAndSettle();
   });
 }

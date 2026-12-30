@@ -12,6 +12,7 @@ import '../widgets/parental_gate_dialog.dart';
 import '../widgets/privacy_policy_sheet.dart';
 import 'carrot_game_screen.dart';
 import 'daily_challenges_screen.dart';
+import 'leaderboard_screen.dart';
 import 'parent_settings_screen.dart';
 import 'pet_care_screen.dart';
 import 'room_screen.dart';
@@ -117,43 +118,32 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                   Expanded(
                     child: LayoutBuilder(
                       builder: (context, constraints) {
+                        final unlocked = widget.controller.unlockedPets;
+                        final manyPets = unlocked.length > 3;
                         final compact = constraints.maxWidth < 370 ||
                             constraints.maxHeight < 420;
-                        final petSize = compact ? 104.0 : 124.0;
+                        final petSize = manyPets
+                            ? (compact ? 84.0 : 98.0)
+                            : (compact ? 104.0 : 124.0);
                         return Center(
-                          child: Padding(
+                          child: SingleChildScrollView(
                             padding: const EdgeInsets.symmetric(horizontal: 12),
                             child: Wrap(
                               alignment: WrapAlignment.center,
                               crossAxisAlignment: WrapCrossAlignment.end,
-                              spacing: compact ? 8 : 16,
-                              runSpacing: 12,
-                              children: [
-                                _HillPetSpot(
-                                  key: const ValueKey('home_pet_bello'),
-                                  type: PetType.bello,
-                                  name: strings.petName(PetType.bello),
-                                  petState: widget.controller.pet(PetType.bello),
-                                  size: petSize,
-                                  onTap: () => _openPet(PetType.bello),
-                                ),
-                                _HillPetSpot(
-                                  key: const ValueKey('home_pet_hoppel'),
-                                  type: PetType.hoppel,
-                                  name: strings.petName(PetType.hoppel),
-                                  petState: widget.controller.pet(PetType.hoppel),
-                                  size: petSize + 10,
-                                  onTap: () => _openPet(PetType.hoppel),
-                                ),
-                                _HillPetSpot(
-                                  key: const ValueKey('home_pet_luna'),
-                                  type: PetType.luna,
-                                  name: strings.petName(PetType.luna),
-                                  petState: widget.controller.pet(PetType.luna),
-                                  size: petSize,
-                                  onTap: () => _openPet(PetType.luna),
-                                ),
-                              ],
+                              spacing: compact ? 8 : 14,
+                              runSpacing: 10,
+                              children: unlocked.map((type) {
+                                final isHoppel = type == PetType.hoppel && !manyPets;
+                                return _HillPetSpot(
+                                  key: ValueKey('home_pet_${type.name}'),
+                                  type: type,
+                                  name: strings.petName(type),
+                                  petState: widget.controller.pet(type),
+                                  size: isHoppel ? petSize + 10 : petSize,
+                                  onTap: () => _openPet(type),
+                                );
+                              }).toList(),
                             ),
                           ),
                         );
@@ -164,6 +154,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                     strings: strings,
                     completedTasks: completedTasks,
                     totalTasks: state.dailyTasks.length,
+                    festivalReady: widget.controller.isFestivalComplete(),
                     onCarrots: () {
                       widget.controller.playTap();
                       Navigator.of(context).push(
@@ -187,6 +178,16 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                       Navigator.of(context).push(
                         MaterialPageRoute(
                           builder: (_) => DailyChallengesScreen(
+                            controller: widget.controller,
+                          ),
+                        ),
+                      );
+                    },
+                    onLeaderboard: () {
+                      widget.controller.playTap();
+                      Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => LeaderboardScreen(
                             controller: widget.controller,
                           ),
                         ),
@@ -482,24 +483,28 @@ class _BottomActivityDock extends StatelessWidget {
   final AppStrings strings;
   final int completedTasks;
   final int totalTasks;
+  final bool festivalReady;
   final VoidCallback onCarrots;
   final VoidCallback onRoom;
   final VoidCallback onChallenges;
+  final VoidCallback onLeaderboard;
 
   const _BottomActivityDock({
     required this.strings,
     required this.completedTasks,
     required this.totalTasks,
+    required this.festivalReady,
     required this.onCarrots,
     required this.onRoom,
     required this.onChallenges,
+    required this.onLeaderboard,
   });
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 16),
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      margin: const EdgeInsets.symmetric(horizontal: 12),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
       decoration: BoxDecoration(
         color: Colors.white.withValues(alpha: 0.84),
         borderRadius: BorderRadius.circular(32),
@@ -508,56 +513,96 @@ class _BottomActivityDock extends StatelessWidget {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceEvenly,
         children: [
-          BigIconButton(
-            key: const ValueKey('nav_carrots_button'),
-            color: AppConfig.carrotOrange,
-            size: 68,
-            icon: const CarrotGraphic(size: 42),
-            label: strings.carrotsNav,
-            onTap: onCarrots,
+          Flexible(
+            child: BigIconButton(
+              key: const ValueKey('nav_carrots_button'),
+              color: AppConfig.carrotOrange,
+              size: 58,
+              icon: const CarrotGraphic(size: 34),
+              label: strings.carrotsNav,
+              onTap: onCarrots,
+            ),
           ),
-          BigIconButton(
-            key: const ValueKey('nav_room_button'),
-            color: AppConfig.skyBlue,
-            size: 68,
-            icon: const Icon(Icons.chair_rounded),
-            label: strings.roomNav,
-            onTap: onRoom,
+          Flexible(
+            child: BigIconButton(
+              key: const ValueKey('nav_room_button'),
+              color: AppConfig.skyBlue,
+              size: 58,
+              icon: const Icon(Icons.chair_rounded),
+              label: strings.roomNav,
+              onTap: onRoom,
+            ),
           ),
-          Stack(
-            clipBehavior: Clip.none,
-            children: [
-              BigIconButton(
-                key: const ValueKey('nav_challenges_button'),
-                color: AppConfig.sunnyYellow,
-                foregroundColor: AppConfig.warmBrown,
-                size: 68,
-                icon: const Icon(Icons.star_rounded),
-                label: strings.challengesNav,
-                onTap: onChallenges,
-              ),
-              Positioned(
-                top: -4,
-                right: -4,
-                child: Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                  decoration: BoxDecoration(
-                    color: AppConfig.meadowGreen,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: Colors.white, width: 2),
-                  ),
-                  child: Text(
-                    '$completedTasks/$totalTasks',
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontWeight: FontWeight.w900,
-                      fontSize: 12,
+          Flexible(
+            child: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                BigIconButton(
+                  key: const ValueKey('nav_challenges_button'),
+                  color: AppConfig.sunnyYellow,
+                  foregroundColor: AppConfig.warmBrown,
+                  size: 58,
+                  icon: const Icon(Icons.star_rounded),
+                  label: strings.challengesNav,
+                  onTap: onChallenges,
+                ),
+                Positioned(
+                  top: -4,
+                  right: -4,
+                  child: Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                    decoration: BoxDecoration(
+                      color: AppConfig.meadowGreen,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: Colors.white, width: 2),
+                    ),
+                    child: Text(
+                      '$completedTasks/$totalTasks',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w900,
+                        fontSize: 11,
+                      ),
                     ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
+          ),
+          Flexible(
+            child: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                BigIconButton(
+                  key: const ValueKey('nav_leaderboard_button'),
+                  color: AppConfig.meadowGreen,
+                  size: 58,
+                  icon: const Icon(Icons.emoji_events_rounded),
+                  label: strings.leaderboardNav,
+                  onTap: onLeaderboard,
+                ),
+                if (festivalReady)
+                  Positioned(
+                    top: -4,
+                    right: -4,
+                    child: Container(
+                      width: 20,
+                      height: 20,
+                      decoration: BoxDecoration(
+                        color: AppConfig.carrotOrange,
+                        shape: BoxShape.circle,
+                        border: Border.all(color: Colors.white, width: 2),
+                      ),
+                      child: const Icon(
+                        Icons.card_giftcard_rounded,
+                        size: 11,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
           ),
         ],
       ),

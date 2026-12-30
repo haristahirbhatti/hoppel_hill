@@ -30,6 +30,12 @@ class AppStrings {
         return 'Luna';
       case PetType.hoppel:
         return 'Hoppel';
+      case PetType.fipsi:
+        return 'Fipsi';
+      case PetType.pippa:
+        return 'Pippa';
+      case PetType.milo:
+        return 'Milo';
     }
   }
 
@@ -41,6 +47,12 @@ class AppStrings {
         return isGerman ? 'Kätzchen' : 'Kitten';
       case PetType.hoppel:
         return isGerman ? 'Häschen' : 'Bunny';
+      case PetType.fipsi:
+        return isGerman ? 'Fuchs' : 'Fox';
+      case PetType.pippa:
+        return isGerman ? 'Entchen' : 'Duckling';
+      case PetType.milo:
+        return isGerman ? 'Bärchen' : 'Bear Cub';
     }
   }
 
@@ -271,4 +283,40 @@ class AppStrings {
   String get extraRoomsLockedTip => isGerman
       ? 'Extra-Zimmer im Elternbereich freischalten'
       : 'Unlock extra rooms in Parent Settings';
+
+  // 15-Day Leaderboard & Animal Unlocking
+  String get leaderboardNav => isGerman ? 'Rangliste' : 'Top 3';
+  String get leaderboardTitle =>
+      isGerman ? '15-Tage-Hügelfest' : '15-Day Hill Festival';
+  String get leaderboardVoice => isGerman
+      ? 'Spiele mit deinen Tieren und sammle Punkte für die Top drei!'
+      : 'Play with your pets and collect points for the Top 3!';
+  String festivalDayLabel(int day, int total) =>
+      isGerman ? 'Tag $day von $total' : 'Day $day of $total';
+  String get leaderboardSubtitle => isGerman
+      ? 'Top 3 nach 15 Tagen schalten ein neues Tier frei!'
+      : 'Reach the Top 3 after 15 days to unlock a new animal!';
+  String get unlockableFriendsTitle =>
+      isGerman ? 'Neue Tierfreunde' : 'New Animal Friends';
+  String get seasonDoneTop3Title =>
+      isGerman ? 'Hurra! Top 3 erreicht!' : 'Hooray! Top 3 Finish!';
+  String seasonDoneTop3Body(String petName) => isGerman
+      ? 'Du hast ein neues Tier freigeschaltet: $petName!'
+      : 'You unlocked a brand-new friend: $petName!';
+  String get seasonDoneKeepPlayingTitle =>
+      isGerman ? '15 Tage geschafft!' : '15 Days Complete!';
+  String get seasonDoneKeepPlayingBody => isGerman
+      ? 'Kein Problem! Eine neue 15-Tage-Runde wartet schon auf dich.'
+      : 'No worries! A fresh 15-day festival is ready whenever you want to play.';
+  String get claimAndContinueLabel =>
+      isGerman ? 'Weiter & Freischalten!' : 'Claim & Start Next!';
+  String get startNextSeasonLabel =>
+      isGerman ? 'Neue Runde starten' : 'Start Next 15 Days';
+  String get pointsShort => isGerman ? 'Pkt' : 'pts';
+  String get debugFestivalTestLabel => isGerman
+      ? '15-Tage-Top-3-Belohnung testen (Entwicklung)'
+      : 'Test 15-Day Top 3 Reward (Dev Only)';
+  String get debugFestivalTestApplied => isGerman
+      ? 'Tag 15 bereit! Öffne jetzt die Rangliste.'
+      : 'Day 15 ready! Open Top 3 Leaderboard to claim the new animal.';
 }

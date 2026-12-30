@@ -205,6 +205,28 @@ class _ParentSettingsScreenState extends State<ParentSettingsScreen> {
                         value: unlocked,
                         onChanged: widget.controller.setDebugUnlockAll,
                       ),
+                      const SizedBox(height: 6),
+                      SizedBox(
+                        width: double.infinity,
+                        child: OutlinedButton.icon(
+                          key: const ValueKey('debug_festival_button'),
+                          icon: const Icon(Icons.emoji_events_rounded),
+                          label: Text(
+                            s.debugFestivalTestLabel,
+                            style: const TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                          onPressed: () async {
+                            await widget.controller.debugTrigger15DayTop3();
+                            if (!mounted) return;
+                            setState(() {
+                              _statusMessage = s.debugFestivalTestApplied;
+                            });
+                          },
+                        ),
+                      ),
                     ],
                   ],
                 ),

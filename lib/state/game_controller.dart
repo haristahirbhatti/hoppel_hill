@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import '../l10n/app_strings.dart';
 import '../models/daily_challenge.dart';
 import '../models/game_state.dart';
+import '../models/leaderboard.dart';
 import '../models/pet.dart';
 import '../models/room_item.dart';
 import '../services/ad_service.dart';
@@ -52,6 +53,32 @@ class GameController extends ChangeNotifier {
 
   bool isRoomUnlocked(RoomTheme theme) =>
       theme == RoomTheme.cozyBedroom || _state.hasUnlockedAll;
+
+  List<PetType> get unlockedPets => _state.unlockedPets;
+
+  bool isPetUnlocked(PetType type) => _state.unlockedPets.contains(type);
+
+  PetType? get nextUnlockablePet {
+    for (final pet in PetTypeInfo.unlockablePets) {
+      if (!_state.unlockedPets.contains(pet)) return pet;
+    }
+    return null;
+  }
+
+  int festivalDay([DateTime? now]) =>
+      _state.season.currentDay(now ?? DateTime.now());
+
+  bool isFestivalComplete([DateTime? now]) =>
+      _state.season.isFinished(now ?? DateTime.now());
+
+  List<LeaderboardEntry> leaderboardEntries([DateTime? now]) =>
+      _state.season.buildStandings(now ?? DateTime.now());
+
+  int playerRank([DateTime? now]) {
+    final list = leaderboardEntries(now);
+    final idx = list.indexWhere((e) => e.isPlayer);
+    return idx == -1 ? list.length : idx + 1;
+  }
 
   List<PlacedRoomItem> get activeRoomItems => _state.roomItems
       .where((item) => item.room == _state.activeRoom)
@@ -175,6 +202,7 @@ class GameController extends ChangeNotifier {
     final pets = Map<PetType, PetState>.from(_state.pets)
       ..[type] = updatedPet;
     _state = _state.copyWith(pets: pets);
+    _addFestivalPoints(5);
     _advanceDailyTask(DailyTaskKind.feedAnyPet, 1);
     notifyListeners();
     await _storage.saveState(_state);
@@ -192,6 +220,7 @@ class GameController extends ChangeNotifier {
     final pets = Map<PetType, PetState>.from(_state.pets)
       ..[type] = updatedPet;
     _state = _state.copyWith(pets: pets);
+    _addFestivalPoints(5);
     _advanceDailyTask(DailyTaskKind.batheAnyPet, 1);
     notifyListeners();
     await _storage.saveState(_state);
@@ -211,6 +240,7 @@ class GameController extends ChangeNotifier {
       ..[type] = updatedPet;
     _state = _state.copyWith(pets: pets);
     if (goingToSleep) {
+      _addFestivalPoints(5);
       _advanceDailyTask(DailyTaskKind.sleepAnyPet, 1);
     }
     notifyListeners();
@@ -232,6 +262,7 @@ class GameController extends ChangeNotifier {
     _state = _state.copyWith(
       totalCarrotsCaught: _state.totalCarrotsCaught + count,
     );
+    _addFestivalPoints(count * 3);
     _advanceDailyTask(DailyTaskKind.catchCarrots, count);
     notifyListeners();
     await _storage.saveState(_state);
@@ -255,6 +286,7 @@ class GameController extends ChangeNotifier {
     );
     final updated = List<PlacedRoomItem>.from(_state.roomItems)..add(newItem);
     _state = _state.copyWith(roomItems: updated);
+    _addFestivalPoints(5);
     _advanceDailyTask(DailyTaskKind.decorateRoom, 1);
     notifyListeners();
     await _storage.saveState(_state);
@@ -317,10 +349,84 @@ class GameController extends ChangeNotifier {
 
     if (earnedSticker) {
       _lastUnlockedSticker = newlyEarned;
+      _addFestivalPoints(25);
       unawaited(
         _audio.playSfx(SoundEffect.sticker, enabled: _state.soundEnabled),
       );
     }
+  }
+
+  void _addFestivalPoints(int points) {
+    if (points <= 0) return;
+    _state = _state.copyWith(
+      season: _state.season.copyWith(
+        playerScore: _state.season.playerScore + points,
+      ),
+    );
+  }
+
+  /// Finishes the 15-day festival: Top 3 unlocks the next new animal, then starts the next 15-day cycle.
+  Future<PetType?> claimSeasonRewardAndStartNext([DateTime? now]) async {
+    final clockNow = now ?? DateTime.now();
+    if (!isFestivalComplete(clockNow)) return null;
+
+    final rank = playerRank(clockNow);
+    PetType? newlyUnlocked;
+    var updatedUnlocked = List<PetType>.from(_state.unlockedPets);
+
+    if (rank <= 3) {
+      final candidate = nextUnlockablePet;
+      if (candidate != null) {
+        newlyUnlocked = candidate;
+        updatedUnlocked.add(candidate);
+      }
+    }
+
+    final nextSeason = FestivalSeasonState(
+      seasonNumber: _state.season.seasonNumber + 1,
+      startDate: _storage.todayKey(clockNow),
+      playerScore: 0,
+      lastRewardedPet: newlyUnlocked,
+    );
+
+    _state = _state.copyWith(
+      unlockedPets: updatedUnlocked,
+      season: nextSeason,
+    );
+    notifyListeners();
+    await _storage.saveState(_state);
+
+    if (newlyUnlocked != null) {
+      unawaited(
+        _audio.playSfx(SoundEffect.sticker, enabled: _state.soundEnabled),
+      );
+      speakPrompt(strings.seasonDoneTop3Body(strings.petName(newlyUnlocked)));
+    }
+    return newlyUnlocked;
+  }
+
+  /// Debug helper so developers/testers can verify the Day 15 Top-3 unlock immediately.
+  Future<void> debugTrigger15DayTop3([DateTime? now]) async {
+    final clockNow = now ?? DateTime.now();
+    final fifteenDaysAgo = clockNow.subtract(
+      const Duration(days: FestivalSeasonState.durationDays),
+    );
+    final entries = _state.season
+        .copyWith(startDate: _storage.todayKey(fifteenDaysAgo))
+        .buildStandings(clockNow);
+    final top3Threshold = entries.length >= 3 ? entries[2].score : 100;
+    final neededScore = _state.season.playerScore >= top3Threshold
+        ? _state.season.playerScore
+        : top3Threshold + 10;
+
+    _state = _state.copyWith(
+      season: _state.season.copyWith(
+        startDate: _storage.todayKey(fifteenDaysAgo),
+        playerScore: neededScore,
+      ),
+    );
+    notifyListeners();
+    await _storage.saveState(_state);
   }
 
   @override

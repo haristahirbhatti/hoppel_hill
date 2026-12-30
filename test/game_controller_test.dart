@@ -212,4 +212,44 @@ void main() {
     await controller.selectRoom(RoomTheme.cozyBedroom);
     expect(controller.activeRoomItems.length, 2);
   });
+
+  test('15-day leaderboard unlocks a new animal for Top 3 and persists offline',
+      () async {
+    final storage = StorageService();
+    final controller = GameController(
+      storage: storage,
+      audio: AudioVoiceService(enablePlugins: false),
+      ads: AdService(enableNativeBridge: false),
+      purchases: PurchaseService(enableStorePlugin: false, onUnlocked: () {}),
+    );
+    await controller.load();
+
+    expect(controller.unlockedPets, [
+      PetType.bello,
+      PetType.luna,
+      PetType.hoppel,
+    ]);
+    expect(controller.isPetUnlocked(PetType.fipsi), isFalse);
+
+    // Trigger Day 15 with Top 3 score
+    await controller.debugTrigger15DayTop3();
+    expect(controller.isFestivalComplete(), isTrue);
+    expect(controller.playerRank(), lessThanOrEqualTo(3));
+
+    final unlockedPet = await controller.claimSeasonRewardAndStartNext();
+    expect(unlockedPet, PetType.fipsi);
+    expect(controller.isPetUnlocked(PetType.fipsi), isTrue);
+    expect(controller.state.season.seasonNumber, 2);
+    expect(controller.state.season.playerScore, 0);
+
+    // Verify persistence across reload
+    final reloaded = GameController(
+      storage: storage,
+      audio: AudioVoiceService(enablePlugins: false),
+      ads: AdService(enableNativeBridge: false),
+      purchases: PurchaseService(enableStorePlugin: false, onUnlocked: () {}),
+    );
+    await reloaded.load();
+    expect(reloaded.isPetUnlocked(PetType.fipsi), isTrue);
+  });
 }

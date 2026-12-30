@@ -114,6 +114,15 @@ class _PetPainter extends CustomPainter {
       case PetType.hoppel:
         _paintHoppel(canvas, s, cx, cy);
         break;
+      case PetType.fipsi:
+        _paintFipsi(canvas, s, cx, cy);
+        break;
+      case PetType.pippa:
+        _paintPippa(canvas, s, cx, cy);
+        break;
+      case PetType.milo:
+        _paintMilo(canvas, s, cx, cy);
+        break;
     }
 
     if (activity == PetActivity.bathing) {
@@ -442,6 +451,196 @@ class _PetPainter extends CustomPainter {
       ),
       fur,
     );
+  }
+
+  void _paintFipsi(Canvas canvas, double s, double cx, double cy) {
+    final fur = Paint()..color = const Color(0xFFF27B35);
+    final cream = Paint()..color = const Color(0xFFFFF6EB);
+    final dark = Paint()..color = AppConfig.warmBrown;
+
+    // Fluffy fox tail with white tip
+    final wag = math.sin(animValue * math.pi * 2) * 0.14;
+    canvas.save();
+    canvas.translate(cx + s * 0.18, cy + s * 0.18);
+    canvas.rotate(-0.35 + wag);
+    canvas.drawOval(
+      Rect.fromCenter(center: Offset(s * 0.12, 0), width: s * 0.30, height: s * 0.16),
+      fur,
+    );
+    canvas.drawOval(
+      Rect.fromCenter(center: Offset(s * 0.22, 0), width: s * 0.12, height: s * 0.12),
+      cream,
+    );
+    canvas.restore();
+
+    // Body
+    canvas.drawOval(
+      Rect.fromCenter(center: Offset(cx, cy + s * 0.14), width: s * 0.42, height: s * 0.35),
+      fur,
+    );
+    canvas.drawOval(
+      Rect.fromCenter(center: Offset(cx, cy + s * 0.16), width: s * 0.24, height: s * 0.24),
+      cream,
+    );
+
+    // Pointed ears
+    final leftEar = Path()
+      ..moveTo(cx - s * 0.20, cy - s * 0.18)
+      ..lineTo(cx - s * 0.22, cy - s * 0.40)
+      ..lineTo(cx - s * 0.05, cy - s * 0.27)
+      ..close();
+    final rightEar = Path()
+      ..moveTo(cx + s * 0.20, cy - s * 0.18)
+      ..lineTo(cx + s * 0.22, cy - s * 0.40)
+      ..lineTo(cx + s * 0.05, cy - s * 0.27)
+      ..close();
+    canvas.drawPath(leftEar, fur);
+    canvas.drawPath(rightEar, fur);
+    canvas.drawCircle(Offset(cx - s * 0.15, cy - s * 0.28), s * 0.04, cream);
+    canvas.drawCircle(Offset(cx + s * 0.15, cy - s * 0.28), s * 0.04, cream);
+
+    // Head + white fox cheeks
+    canvas.drawCircle(Offset(cx, cy - s * 0.12), s * 0.22, fur);
+    canvas.drawOval(
+      Rect.fromCenter(center: Offset(cx - s * 0.09, cy - s * 0.05), width: s * 0.18, height: s * 0.14),
+      cream,
+    );
+    canvas.drawOval(
+      Rect.fromCenter(center: Offset(cx + s * 0.09, cy - s * 0.05), width: s * 0.18, height: s * 0.14),
+      cream,
+    );
+
+    _paintFace(
+      canvas,
+      s,
+      cx,
+      cy - s * 0.13,
+      noseOffsetY: s * 0.045,
+      noseColor: dark.color,
+    );
+
+    // Paws
+    canvas.drawCircle(Offset(cx - s * 0.12, cy + s * 0.29), s * 0.055, dark);
+    canvas.drawCircle(Offset(cx + s * 0.12, cy + s * 0.29), s * 0.055, dark);
+  }
+
+  void _paintPippa(Canvas canvas, double s, double cx, double cy) {
+    final yellow = Paint()..color = AppConfig.sunnyYellow;
+    final wingPaint = Paint()..color = const Color(0xFFF6BE23);
+    final beakPaint = Paint()..color = AppConfig.carrotOrange;
+
+    // Little wings
+    final flap = math.sin(animValue * math.pi * 2) * 0.12;
+    canvas.save();
+    canvas.translate(cx - s * 0.20, cy + s * 0.10);
+    canvas.rotate(-0.2 + flap);
+    canvas.drawOval(
+      Rect.fromCenter(center: Offset(-s * 0.04, s * 0.04), width: s * 0.14, height: s * 0.22),
+      wingPaint,
+    );
+    canvas.restore();
+    canvas.save();
+    canvas.translate(cx + s * 0.20, cy + s * 0.10);
+    canvas.rotate(0.2 - flap);
+    canvas.drawOval(
+      Rect.fromCenter(center: Offset(s * 0.04, s * 0.04), width: s * 0.14, height: s * 0.22),
+      wingPaint,
+    );
+    canvas.restore();
+
+    // Body & head
+    canvas.drawOval(
+      Rect.fromCenter(center: Offset(cx, cy + s * 0.14), width: s * 0.44, height: s * 0.36),
+      yellow,
+    );
+    canvas.drawCircle(Offset(cx, cy - s * 0.12), s * 0.21, yellow);
+
+    // Cute tuft on top
+    canvas.drawOval(
+      Rect.fromCenter(center: Offset(cx - s * 0.02, cy - s * 0.34), width: s * 0.07, height: s * 0.11),
+      wingPaint,
+    );
+    canvas.drawOval(
+      Rect.fromCenter(center: Offset(cx + s * 0.03, cy - s * 0.33), width: s * 0.06, height: s * 0.09),
+      yellow,
+    );
+
+    // Eyes
+    _paintFace(
+      canvas,
+      s,
+      cx,
+      cy - s * 0.14,
+      noseOffsetY: s * 0.04,
+      noseColor: AppConfig.carrotOrange,
+    );
+
+    // Duckling beak over nose spot
+    canvas.drawOval(
+      Rect.fromCenter(center: Offset(cx, cy - s * 0.07), width: s * 0.15, height: s * 0.08),
+      beakPaint,
+    );
+
+    // Webbed feet
+    canvas.drawOval(
+      Rect.fromCenter(center: Offset(cx - s * 0.11, cy + s * 0.30), width: s * 0.14, height: s * 0.07),
+      beakPaint,
+    );
+    canvas.drawOval(
+      Rect.fromCenter(center: Offset(cx + s * 0.11, cy + s * 0.30), width: s * 0.14, height: s * 0.07),
+      beakPaint,
+    );
+  }
+
+  void _paintMilo(Canvas canvas, double s, double cx, double cy) {
+    final fur = Paint()..color = const Color(0xFF9E6B47);
+    final snout = Paint()..color = const Color(0xFFF3DEC8);
+    final innerEar = Paint()..color = const Color(0xFFE7B98A);
+
+    // Round bear ears
+    canvas.drawCircle(Offset(cx - s * 0.17, cy - s * 0.27), s * 0.09, fur);
+    canvas.drawCircle(Offset(cx + s * 0.17, cy - s * 0.27), s * 0.09, fur);
+    canvas.drawCircle(Offset(cx - s * 0.17, cy - s * 0.27), s * 0.048, innerEar);
+    canvas.drawCircle(Offset(cx + s * 0.17, cy - s * 0.27), s * 0.048, innerEar);
+
+    // Body & belly
+    canvas.drawOval(
+      Rect.fromCenter(center: Offset(cx, cy + s * 0.14), width: s * 0.48, height: s * 0.38),
+      fur,
+    );
+    canvas.drawOval(
+      Rect.fromCenter(center: Offset(cx, cy + s * 0.16), width: s * 0.28, height: s * 0.25),
+      snout,
+    );
+
+    // Cozy green collar
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromCenter(center: Offset(cx, cy + s * 0.01), width: s * 0.28, height: s * 0.06),
+        Radius.circular(s * 0.03),
+      ),
+      Paint()..color = AppConfig.meadowGreen,
+    );
+
+    // Head & snout
+    canvas.drawCircle(Offset(cx, cy - s * 0.11), s * 0.22, fur);
+    canvas.drawOval(
+      Rect.fromCenter(center: Offset(cx, cy - s * 0.05), width: s * 0.20, height: s * 0.14),
+      snout,
+    );
+
+    _paintFace(
+      canvas,
+      s,
+      cx,
+      cy - s * 0.13,
+      noseOffsetY: s * 0.04,
+      noseColor: AppConfig.warmBrown,
+    );
+
+    // Paws
+    canvas.drawCircle(Offset(cx - s * 0.14, cy + s * 0.29), s * 0.065, snout);
+    canvas.drawCircle(Offset(cx + s * 0.14, cy + s * 0.29), s * 0.065, snout);
   }
 
   void _paintFace(

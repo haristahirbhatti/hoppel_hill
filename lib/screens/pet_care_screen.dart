@@ -108,12 +108,13 @@ class _PetCareScreenState extends State<PetCareScreen> {
                         ),
                         const SizedBox(width: 10),
                         Expanded(
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: PetType.values.map((type) {
-                              final selected = type == _selectedPet;
-                              return Flexible(
-                                child: Padding(
+                          child: SizedBox(
+                            height: 40,
+                            child: ListView(
+                              scrollDirection: Axis.horizontal,
+                              children: widget.controller.unlockedPets.map((type) {
+                                final selected = type == _selectedPet;
+                                return Padding(
                                   padding:
                                       const EdgeInsets.symmetric(horizontal: 3),
                                   child: GestureDetector(
@@ -123,7 +124,7 @@ class _PetCareScreenState extends State<PetCareScreen> {
                                       duration:
                                           const Duration(milliseconds: 180),
                                       padding: const EdgeInsets.symmetric(
-                                        horizontal: 10,
+                                        horizontal: 12,
                                         vertical: 7,
                                       ),
                                       decoration: BoxDecoration(
@@ -139,8 +140,7 @@ class _PetCareScreenState extends State<PetCareScreen> {
                                           width: 2.5,
                                         ),
                                       ),
-                                      child: FittedBox(
-                                        fit: BoxFit.scaleDown,
+                                      child: Center(
                                         child: Text(
                                           strings.petName(type),
                                           style: const TextStyle(
@@ -152,9 +152,9 @@ class _PetCareScreenState extends State<PetCareScreen> {
                                       ),
                                     ),
                                   ),
-                                ),
-                              );
-                            }).toList(),
+                                );
+                              }).toList(),
+                            ),
                           ),
                         ),
                         const SizedBox(width: 10),
